@@ -692,6 +692,17 @@ def equipo_por_token(token) -> sqlite3.Row | None:
     return None
 
 
+def eliminar_equipo(equipo_id: int) -> None:
+    """Borra el equipo y todo su historial de ubicaciones."""
+    con = conectar()
+    try:
+        con.execute("DELETE FROM historial WHERE equipo_id = ?", (equipo_id,))
+        con.execute("DELETE FROM equipos WHERE id = ?", (equipo_id,))
+        con.commit()
+    finally:
+        con.close()
+
+
 def estado_token_por_hostname(hostname: str) -> str:
     con = conectar()
     try:

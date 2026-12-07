@@ -128,6 +128,19 @@
       <p class="texto">Este equipo todavía reporta con la clave de agente compartida (agente anterior a la 1.0.11 o aún sin enrolar). Se enrola solo al actualizar el agente.</p>
     {% endif %}
   </article>
+
+  <article class="tarjeta">
+    <div class="tarjeta-cabecera compacta">
+      <div><h2>Eliminar equipo</h2><p>Lo quita del panel con todo su historial</p></div>
+    </div>
+    <p class="texto">Esta acción no se puede deshacer. Antes de eliminarlo, <strong>desinstala el agente de ese PC</strong> (<code>desinstalar_agente.bat</code>) o pulsa <em>Revocar acceso</em>: si el agente sigue funcionando, el equipo volverá a registrarse solo.</p>
+    <form method="post" action="{{ url_for('equipo_eliminar', equipo_id=equipo.id) }}" class="formulario">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label class="campo-etiqueta" for="confirmar">Para confirmar, escribe el nombre del equipo: <strong>{{ equipo.hostname }}</strong></label>
+      <div class="campo">{{ icono('x') }}<input id="confirmar" name="confirmar" type="text" autocomplete="off" spellcheck="false" required></div>
+      <button class="boton boton-peligro" type="submit">{{ icono('x') }} Eliminar equipo definitivamente</button>
+    </form>
+  </article>
 </section>
 
 <section class="tarjeta tarjeta-mapa">

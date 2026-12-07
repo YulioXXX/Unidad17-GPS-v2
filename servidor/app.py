@@ -430,6 +430,25 @@ def equipo_token(equipo_id: int):
     return redirect(url_for("equipo", equipo_id=equipo_id))
 
 
+@app.route("/equipo/<int:equipo_id>/eliminar", methods=["POST"])
+@login_requerido
+def equipo_eliminar(equipo_id: int):
+    if not csrf_valido():
+        abort(400)
+    fila = bd.obtener_equipo(equipo_id)
+    if fila is None:
+        abort(404)
+    # Hay que escribir el nombre del equipo: evita borrados por un clic accidental.
+    if request.form.get("confirmar", "").strip() != fila["hostname"]:
+        flash("No se eliminó: para confirmar escribe el nombre exacto del equipo.", "error")
+        return redirect(url_for("equipo", equipo_id=equipo_id))
+    bd.eliminar_equipo(equipo_id)
+    bd.registrar_evento("equipo_eliminado", fila["hostname"], request.remote_addr or "")
+    flash("Equipo «%s» eliminado junto con su historial. Si el agente sigue instalado en ese PC "
+          "volverá a registrarse solo: desinstálalo, o revoca su acceso antes de eliminarlo." % fila["hostname"], "ok")
+    return redirect(url_for("panel"))
+
+
 @app.route("/mapa")
 @login_requerido
 def mapa():
