@@ -402,6 +402,7 @@ def equipo(equipo_id: int):
             "ciudad": datos["ciudad"],
             "pais": datos["pais"],
             "fuente": datos["fuente"],
+            "precision_m": datos.get("precision_m"),
             "en_linea": datos["en_linea"],
             "ultima_texto": datos["ultima_texto"],
         }] if datos["latitud"] is not None else [],
@@ -462,6 +463,7 @@ def mapa():
         "ciudad": e["ciudad"],
         "pais": e["pais"],
         "fuente": e["fuente"],
+        "precision_m": e.get("precision_m"),
         "en_linea": e["en_linea"],
         "ultima_texto": e["ultima_texto"],
     } for e in con_ubicacion]
