@@ -289,20 +289,39 @@
       attributionControl: true,
     });
 
-    L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-      {
-        maxNativeZoom: 16,
-        maxZoom: 19,
-        attribution:
-          'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
-      }
-    ).addTo(mapa);
+    /* Teselas gratuitas de CARTO (datos de OpenStreetMap). Solo calles y
+     * nombres de vías, sin comercios ni puntos de interés. Soportan zoom
+     * nativo hasta 20 y versión retina ({r} = @2x) para que no se vea borroso. */
+    const retina = window.devicePixelRatio > 1 ? "@2x" : "";
+    const atribucion =
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
+      '&copy; <a href="https://carto.com/attributions">CARTO</a>';
+    const opcionesBase = {
+      subdomains: "abcd",
+      maxNativeZoom: 20,
+      maxZoom: 20,
+      attribution: atribucion,
+    };
+    const urlCarto = (estilo) =>
+      "https://{s}.basemaps.cartocdn.com/" + estilo + "/{z}/{x}/{y}" + retina + ".png";
 
-    L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}",
-      { maxNativeZoom: 16, maxZoom: 19 }
-    ).addTo(mapa);
+    const capaOscura = L.tileLayer(urlCarto("dark_all"), opcionesBase);
+    const capaClara = L.tileLayer(urlCarto("rastertiles/voyager_nolabels"), opcionesBase);
+    const capaClaraEtiquetas = L.tileLayer(urlCarto("rastertiles/voyager_only_labels"), {
+      subdomains: "abcd",
+      maxNativeZoom: 20,
+      maxZoom: 20,
+      pane: "overlayPane",
+    });
+    const capaClaraCompleta = L.layerGroup([capaClara, capaClaraEtiquetas]);
+
+    capaOscura.addTo(mapa);
+    L.control
+      .layers({ "Oscuro (calles)": capaOscura, "Claro (calles)": capaClaraCompleta }, null, {
+        position: "topright",
+        collapsed: true,
+      })
+      .addTo(mapa);
 
     const marcadores = {};
 
@@ -335,7 +354,7 @@
       boton.addEventListener("click", () => {
         const marcador = marcadores[boton.dataset.irA];
         if (!marcador) return;
-        mapa.flyTo(marcador.getLatLng(), 14, { duration: 0.8 });
+        mapa.flyTo(marcador.getLatLng(), 16, { duration: 0.8 });
         marcador.openPopup();
       });
     });
