@@ -289,38 +289,49 @@
       attributionControl: true,
     });
 
-    /* Teselas gratuitas de CARTO (datos de OpenStreetMap). Solo calles y
-     * nombres de vías, sin comercios ni puntos de interés. Soportan zoom
-     * nativo hasta 20 y versión retina ({r} = @2x) para que no se vea borroso. */
-    const retina = window.devicePixelRatio > 1 ? "@2x" : "";
-    const atribucion =
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
-      '&copy; <a href="https://carto.com/attributions">CARTO</a>';
-    const opcionesBase = {
-      subdomains: "abcd",
-      maxNativeZoom: 20,
-      maxZoom: 20,
-      attribution: atribucion,
-    };
-    const urlCarto = (estilo) =>
-      "https://{s}.basemaps.cartocdn.com/" + estilo + "/{z}/{x}/{y}" + retina + ".png";
+    /* Teselas gratuitas y SIN API key.
+     * - OpenStreetMap (calles y nombres), zoom hasta 19.
+     * - Modo oscuro: las mismas teselas con un filtro CSS que invierte colores.
+     * - Esri World Street Map como alternativa (zoom nativo hasta 19).
+     * referrerPolicy: OSM exige que el navegador envíe el origen (Referer);
+     * la cabecera global del servidor es "same-origin", que lo omitiría. */
+    if (!document.getElementById("estilo-mapa-oscuro")) {
+      const estilo = document.createElement("style");
+      estilo.id = "estilo-mapa-oscuro";
+      estilo.textContent =
+        ".teselas-oscuras{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.55);}";
+      document.head.appendChild(estilo);
+    }
 
-    const capaOscura = L.tileLayer(urlCarto("dark_all"), opcionesBase);
-    const capaClara = L.tileLayer(urlCarto("rastertiles/voyager_nolabels"), opcionesBase);
-    const capaClaraEtiquetas = L.tileLayer(urlCarto("rastertiles/voyager_only_labels"), {
-      subdomains: "abcd",
-      maxNativeZoom: 20,
-      maxZoom: 20,
-      pane: "overlayPane",
-    });
-    const capaClaraCompleta = L.layerGroup([capaClara, capaClaraEtiquetas]);
+    const atribucionOsm =
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+    const urlOsm = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    const opcionesOsm = {
+      maxNativeZoom: 19,
+      maxZoom: 19,
+      attribution: atribucionOsm,
+      referrerPolicy: "strict-origin-when-cross-origin",
+    };
+
+    const capaOscura = L.tileLayer(urlOsm, Object.assign({ className: "teselas-oscuras" }, opcionesOsm));
+    const capaClara = L.tileLayer(urlOsm, opcionesOsm);
+    const capaEsri = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxNativeZoom: 19,
+        maxZoom: 19,
+        attribution:
+          'Tiles &copy; <a href="https://www.esri.com/">Esri</a> &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors',
+      }
+    );
 
     capaOscura.addTo(mapa);
     L.control
-      .layers({ "Oscuro (calles)": capaOscura, "Claro (calles)": capaClaraCompleta }, null, {
-        position: "topright",
-        collapsed: true,
-      })
+      .layers(
+        { "Oscuro": capaOscura, "Claro": capaClara, "Calles (Esri)": capaEsri },
+        null,
+        { position: "topright", collapsed: true }
+      )
       .addTo(mapa);
 
     const marcadores = {};
