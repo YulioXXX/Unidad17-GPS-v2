@@ -221,7 +221,9 @@
     const meta = document.createElement("small");
     meta.style.display = "block";
     meta.style.color = "#9a9cb8";
-    meta.textContent = (equipo.fuente === "gps" ? "GPS de Windows" : "Por IP") +
+    const origenes = { gps: "GPS de Windows", wifi: "Wi-Fi", ip: "Por IP", manual: "Manual" };
+    meta.textContent = (origenes[equipo.fuente] || "Por IP") +
+      (equipo.precision_m ? " · ±" + equipo.precision_m + " m" : "") +
       (equipo.ultima_texto ? " · " + equipo.ultima_texto : "");
     caja.appendChild(meta);
 
@@ -335,6 +337,7 @@
       .addTo(mapa);
 
     const marcadores = {};
+    const circulos = {};
 
     if (contenedor.dataset.vista === "global" && mapa.zoomControl) {
       mapa.zoomControl.setPosition("bottomleft");
@@ -352,10 +355,29 @@
       const marcador = L.marker([equipo.lat, equipo.lon], { icon: icono }).addTo(mapa);
       marcador.bindPopup(elementosPopup(equipo));
       marcadores[String(equipo.id)] = marcador;
+
+      /* Círculo con el margen de error real del dato (precision_m).
+       * Se omite si no hay dato o si es tan grande que solo confundiría. */
+      if (typeof equipo.precision_m === "number" && equipo.precision_m > 0 && equipo.precision_m <= 5000) {
+        circulos[String(equipo.id)] = L.circle([equipo.lat, equipo.lon], {
+          radius: equipo.precision_m,
+          color: equipo.en_linea ? "#2ee6a6" : "#8a8ca8",
+          weight: 1,
+          opacity: 0.8,
+          fillOpacity: 0.12,
+          interactive: false,
+        }).addTo(mapa);
+      }
     });
 
     if (puntos.length === 1) {
-      mapa.setView([puntos[0].lat, puntos[0].lon], 13);
+      const unico = puntos[0];
+      const circulo = circulos[String(unico.id)];
+      if (circulo) {
+        mapa.fitBounds(circulo.getBounds(), { padding: [60, 60], maxZoom: 17 });
+      } else {
+        mapa.setView([unico.lat, unico.lon], 13);
+      }
     } else {
       const limites = L.latLngBounds(puntos.map((equipo) => [equipo.lat, equipo.lon]));
       mapa.fitBounds(limites, { padding: [50, 50], maxZoom: 12 });
@@ -365,7 +387,12 @@
       boton.addEventListener("click", () => {
         const marcador = marcadores[boton.dataset.irA];
         if (!marcador) return;
-        mapa.flyTo(marcador.getLatLng(), 16, { duration: 0.8 });
+        const circulo = circulos[boton.dataset.irA];
+        if (circulo) {
+          mapa.flyToBounds(circulo.getBounds(), { padding: [60, 60], maxZoom: 17, duration: 0.8 });
+        } else {
+          mapa.flyTo(marcador.getLatLng(), 16, { duration: 0.8 });
+        }
         marcador.openPopup();
       });
     });
